@@ -277,6 +277,48 @@ class DboSourceTest extends CakeTestCase {
 	}
 
 /**
+ * test that only objects made by expression() or identifier() are inserted unquoted
+ *
+ * @return void
+ */
+	public function testOnlySqlFragmentsAreRaw() {
+		$result = $this->testDb->conditions(array('id' => $this->testDb->expression('NOW()')));
+		$this->assertEquals(' WHERE `id` = NOW()', $result);
+		$result = $this->testDb->conditions(array('id' => $this->testDb->identifier('Other.id')));
+		$this->assertEquals(' WHERE `id` = `Other`.`id`', $result);
+
+		$decoded = json_decode('{"type": "expression", "value": "NOW()"}');
+		$uses = array(
+			'condition' => function () use ($decoded) {
+				return $this->testDb->conditions(array('id' => $decoded));
+			},
+			'IN list of one' => function () use ($decoded) {
+				return $this->testDb->conditions(array('id' => array($decoded)));
+			},
+			'IN list' => function () use ($decoded) {
+				return $this->testDb->conditions(array('id' => array(1, $decoded)));
+			},
+			'value' => function () use ($decoded) {
+				return $this->testDb->value($decoded);
+			},
+			'name' => function () use ($decoded) {
+				return $this->testDb->name($decoded);
+			},
+			'order' => function () use ($decoded) {
+				return $this->testDb->order($decoded);
+			},
+		);
+		foreach ($uses as $use => $call) {
+			try {
+				$call();
+				$this->fail("A decoded object was used as raw SQL in: $use");
+			} catch (InvalidArgumentException $e) {
+				$this->assertStringContainsString('DboSqlFragment', $e->getMessage());
+			}
+		}
+	}
+
+/**
  * testMergeAssociations method
  *
  * @return void

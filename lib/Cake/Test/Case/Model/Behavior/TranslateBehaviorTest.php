@@ -1476,10 +1476,7 @@ class TranslateBehaviorTest extends CakeTestCase {
 						'schemaName' => $dbName,
 					),
 					'conditions' => array(
-						'TranslatedArticle.id' => (object)array(
-							'type' => 'identifier',
-							'value' => 'I18n__title.foreign_key',
-						),
+						'TranslatedArticle.id' => new DboSqlFragment('identifier', 'I18n__title.foreign_key'),
 						'I18n__title.model' => 'TranslatedArticle',
 						'I18n__title.field' => 'title',
 						'I18n__title.locale' => 'eng',
@@ -1494,10 +1491,7 @@ class TranslateBehaviorTest extends CakeTestCase {
 						'schemaName' => $dbName,
 					),
 					'conditions' => array(
-						'TranslatedArticle.id' => (object)array(
-							'type' => 'identifier',
-							'value' => 'I18n__body.foreign_key',
-						),
+						'TranslatedArticle.id' => new DboSqlFragment('identifier', 'I18n__body.foreign_key'),
 						'I18n__body.model' => 'TranslatedArticle',
 						'I18n__body.field' => 'body',
 						'I18n__body.locale' => 'eng',
@@ -1560,10 +1554,7 @@ class TranslateBehaviorTest extends CakeTestCase {
 						'schemaName' => $dbName,
 					),
 					'conditions' => array(
-						'`TranslatedArticle`.`id`' => (object)array(
-							'type' => 'identifier',
-							'value' => '`TranslateArticleModel`.`foreign_key`',
-						),
+						'`TranslatedArticle`.`id`' => new DboSqlFragment('identifier', '`TranslateArticleModel`.`foreign_key`'),
 						'`TranslateArticleModel`.`model`' => 'TranslatedArticle',
 						'`TranslateArticleModel`.`locale`' => 'eng',
 					),
@@ -1577,10 +1568,7 @@ class TranslateBehaviorTest extends CakeTestCase {
 						'schemaName' => $dbName,
 					),
 					'conditions' => array(
-						'TranslatedArticle.id' => (object)array(
-							'type' => 'identifier',
-							'value' => 'I18n__title.foreign_key',
-						),
+						'TranslatedArticle.id' => new DboSqlFragment('identifier', 'I18n__title.foreign_key'),
 						'I18n__title.model' => 'TranslatedArticle',
 						'I18n__title.field' => 'title',
 						'I18n__title.locale' => 'eng',

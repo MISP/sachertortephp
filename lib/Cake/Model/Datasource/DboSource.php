@@ -17,6 +17,7 @@
  */
 
 App::uses('DataSource', 'Model/Datasource');
+App::uses('DboSqlFragment', 'Model/Datasource');
 App::uses('CakeText', 'Utility');
 App::uses('View', 'View');
 
@@ -349,7 +350,7 @@ class DboSource extends DataSource {
 				array(&$this, 'value'),
 				$data, array_fill(0, count($data), $column)
 			);
-		} elseif (is_object($data) && isset($data->type, $data->value)) {
+		} elseif ($this->_isSqlFragment($data) && isset($data->value)) {
 			if ($data->type === 'identifier') {
 				return $this->name($data->value);
 			} elseif ($data->type === 'expression') {
@@ -412,13 +413,10 @@ class DboSource extends DataSource {
  * are not sanitized or escaped.
  *
  * @param string $identifier A SQL expression to be used as an identifier
- * @return stdClass An object representing a database identifier to be used in a query
+ * @return DboSqlFragment An object representing a database identifier to be used in a query
  */
 	public function identifier($identifier) {
-		$obj = new stdClass();
-		$obj->type = 'identifier';
-		$obj->value = $identifier;
-		return $obj;
+		return new DboSqlFragment('identifier', $identifier);
 	}
 
 /**
@@ -426,13 +424,28 @@ class DboSource extends DataSource {
  * are not sanitized or escaped.
  *
  * @param string $expression An arbitrary SQL expression to be inserted into a query.
- * @return stdClass An object representing a database expression to be used in a query
+ * @return DboSqlFragment An object representing a database expression to be used in a query
  */
 	public function expression($expression) {
-		$obj = new stdClass();
-		$obj->type = 'expression';
-		$obj->value = $expression;
-		return $obj;
+		return new DboSqlFragment('expression', $expression);
+	}
+
+/**
+ * Whether $data is a raw SQL fragment made by expression() or identifier().
+ *
+ * @param mixed $data The value to check
+ * @return bool
+ * @throws InvalidArgumentException For any other object carrying a `type`, such as one
+ *   decoded from input, which would otherwise be inserted into the query unquoted
+ */
+	protected function _isSqlFragment($data) {
+		if ($data instanceof DboSqlFragment) {
+			return true;
+		}
+		if (is_object($data) && isset($data->type)) {
+			throw new InvalidArgumentException('Refusing an object that is not a DboSqlFragment as raw SQL.');
+		}
+		return false;
 	}
 
 /**
@@ -909,7 +922,7 @@ class DboSource extends DataSource {
  * @return string SQL field
  */
 	public function name($data) {
-		if (is_object($data) && isset($data->type)) {
+		if ($this->_isSqlFragment($data)) {
 			return $data->value;
 		}
 		if ($data === '*') {
@@ -2620,7 +2633,7 @@ class DboSource extends DataSource {
 		foreach ($fields as $field) {
 			$virtualField = $this->name($alias . $this->virtualFieldSeparator . $field);
 			$virtualFieldExpression = $Model->getVirtualField($field);
-			if (is_object($virtualFieldExpression) && $virtualFieldExpression->type == 'expression') {
+			if ($this->_isSqlFragment($virtualFieldExpression) && $virtualFieldExpression->type == 'expression') {
 				$expression = $virtualFieldExpression->value;
 			} else {
 				$expression = $this->_quoteFields($virtualFieldExpression);
@@ -2697,7 +2710,7 @@ class DboSource extends DataSource {
 					unset($fields[$i]);
 					continue;
 				}
-				if (is_object($fields[$i]) && isset($fields[$i]->type) && $fields[$i]->type === 'expression') {
+				if ($this->_isSqlFragment($fields[$i]) && $fields[$i]->type === 'expression') {
 					$fields[$i] = $fields[$i]->value;
 				} elseif (preg_match('/^\(.*\)\s' . $this->alias . '.*/i', $fields[$i])) {
 					continue;
@@ -2852,7 +2865,7 @@ class DboSource extends DataSource {
 					$out[] = '(' . $not . '(' . implode(') ' . strtoupper($key) . ' (', $value) . '))';
 				}
 			} else {
-				if (is_object($value) && isset($value->type)) {
+				if ($this->_isSqlFragment($value)) {
 					if ($value->type === 'identifier') {
 						$data .= $this->name($key) . ' = ' . $this->name($value->value);
 					} elseif ($value->type === 'expression') {
@@ -2934,7 +2947,7 @@ class DboSource extends DataSource {
 		if ($Model !== null) {
 			if ($Model->isVirtualField($key)) {
 				$virtualField = $Model->getVirtualField($key);
-				if (is_object($virtualField) && $virtualField->type == 'expression') {
+				if ($this->_isSqlFragment($virtualField) && $virtualField->type == 'expression') {
 					$key = $virtualField->value;
 				} else {
 					$key = $this->_quoteFields($virtualField);
@@ -3115,7 +3128,7 @@ class DboSource extends DataSource {
 					}
 				}
 				continue;
-			} elseif (is_object($key) && isset($key->type) && $key->type === 'expression') {
+			} elseif ($this->_isSqlFragment($key) && $key->type === 'expression') {
 				$result[] = $key->value;
 				continue;
 			}
